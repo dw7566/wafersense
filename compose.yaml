@@ -1,0 +1,16 @@
+services:
+  wafersense:
+    build: .
+    image: wafersense:1.9.0
+    ports:
+      - "8501:8501"
+    volumes:
+      # 계측 원본은 이미지에 굽지 않고 마운트한다 (읽기 전용).
+      - ./data:/app/data:ro
+      # 리포트·웨이퍼맵 산출물은 컨테이너 밖에 남긴다.
+      - ./output:/app/output
+    environment:
+      # AI 리포트용 키. 비워두면 규칙 기반 리포트로 동작한다.
+      # 이미지에 굽지 말 것 — docker history로 노출된다.
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    restart: unless-stopped
