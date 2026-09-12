@@ -4,6 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version](https://img.shields.io/badge/version-1.9.0-green.svg)](CHANGELOG.md)
+[![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED.svg)](Dockerfile)
 
 **웨이퍼 계측 데이터 신뢰성 판별 및 공정능력 자동 분석 시스템**
 
@@ -12,7 +13,8 @@
 분석 리포트를 생성합니다.
 
 CLI, 데스크톱 GUI(Tkinter), 웹 GUI(Streamlit) 세 가지 방식으로 실행할 수 있고,
-데스크톱 GUI는 Windows 실행파일(.exe)로도 빌드됩니다.
+데스크톱 GUI는 Windows 실행파일(.exe)로도 빌드됩니다. 웹 GUI와 CLI는 파이썬 설치
+없이 Docker 컨테이너로도 실행됩니다.
 
 ---
 
@@ -40,6 +42,53 @@ WaferSense는 이 두 문제를 각각 **3등급 신뢰성 판별 계층**과 **
   있습니다.
 
 ## 빠른 시작
+
+두 가지 방법이 있습니다. 처음 실행해 본다면 **A(Docker)** 쪽이 훨씬 빠릅니다.
+
+### A. Docker — 명령 한 줄
+
+```bash
+docker compose up --build
+```
+
+브라우저에서 `http://localhost:8501`을 열면 웹 GUI가 뜹니다.
+
+**이게 무슨 일을 하는 건가요?** PC방을 떠올리면 쉽습니다. PC방은 어느 자리에 앉아도
+환경이 똑같고, 재부팅하면 원래 상태로 돌아옵니다. 관리자가 만들어 둔 **원본 디스크
+이미지**를 매번 그대로 찍어내기 때문입니다.
+
+Docker 이미지가 바로 그 원본 디스크입니다. 파이썬 3.11, numpy, matplotlib, 한글
+폰트까지 전부 그 안에 들어 있어서 **여러분 PC에는 아무것도 설치하지 않습니다.**
+파이썬이 몇 버전이든, 다른 프로젝트가 numpy 몇 버전을 쓰고 있든 결과가 같고, 다 쓴
+뒤에는 `docker rmi wafersense:1.9.0` 한 번으로 흔적 없이 사라집니다.
+
+다만 PC방에서 저장할 파일을 USB로 빼두듯, 계측 데이터와 분석 결과는 컨테이너 바깥에
+둡니다. `compose.yaml`이 이 연결을 이미 잡아 둡니다.
+
+| 내 PC의 폴더 | 컨테이너 안의 경로 | 용도 |
+|---|---|---|
+| `./data` | `/app/data` (읽기 전용) | 계측 원본 XML |
+| `./output` | `/app/output` | 리포트·웨이퍼맵 산출물 |
+
+CLI 배치 분석도 같은 이미지로 실행됩니다.
+
+```bash
+docker compose run --rm wafersense picqa wafersense data/HY202103 -o output/run1
+```
+
+AI 리포트를 쓰려면 프로젝트 루트에 `.env` 파일을 만들고 키를 넣으세요. `.gitignore`에
+등록돼 있어 커밋되지 않고, 이미지에도 굽지 않습니다. 비워 두면 규칙 기반 리포트로
+동작합니다.
+
+```
+ANTHROPIC_API_KEY=sk-...
+```
+
+> **데스크톱 GUI와 `.exe`는 컨테이너에 담기지 않습니다.** Tkinter는 화면(디스플레이
+> 서버)이 필요하고 `.exe`는 Windows 전용이라, 컨테이너로 옮길 수 있는 것은 웹 GUI와
+> CLI뿐입니다. 데스크톱 쪽은 아래 B 방법을 쓰세요.
+
+### B. 직접 설치
 
 ```bash
 git clone https://github.com/dw7566/wafersense.git
@@ -95,6 +144,10 @@ src/picqa/
 wafersense_app.py   데스크톱 GUI (Tkinter)
 app.py               웹 GUI (Streamlit)
 tools/               합성 데이터 생성기
+
+Dockerfile           웹 GUI + CLI 컨테이너 이미지 정의
+compose.yaml         포트·데이터 볼륨을 연결해 실행
+.dockerignore        122MB의 data/를 빌드 컨텍스트에서 제외
 ```
 
 ## 프로젝트 계보
